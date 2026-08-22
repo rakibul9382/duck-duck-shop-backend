@@ -426,7 +426,7 @@ The main goal of ShopHub is to demonstrate the development of a real-world, modu
 
 ## 👨‍💻 Author
 
-**Rakibul Islam**  
+**Sk Rakibul Islam**  
 Backend Developer / CSE Student  
 
 **Technologies:** Python, Django, Django REST Framework, PostgreSQL, Redis, Celery, Docker, Pytest.
