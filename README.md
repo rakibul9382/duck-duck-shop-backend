@@ -1,4 +1,4 @@
-# 🛒 ShopHub Backend
+# 🦆 Duck Duck Shop Backend
 
 A scalable e-commerce backend built with Django REST Framework, PostgreSQL, Docker, Celery, Redis, JWT Authentication, and Pytest.
 
@@ -6,7 +6,7 @@ The goal of this project is to build a real-world shopping platform where custom
 
 ## 📌 Project Overview
 
-ShopHub is an e-commerce backend that supports three main types of users:
+Duck Duck Shop is an e-commerce backend that supports three main types of users:
 
 - **Customer** — Can browse products, manage addresses, add products to cart, place orders, write reviews, etc.
 - **Vendor** — Can register as a seller, submit business information, manage products and inventory after verification.
@@ -420,7 +420,7 @@ docker compose exec web pytest -v
 
 ## 🎯 Project Goal
 
-The main goal of ShopHub is to demonstrate the development of a real-world, modular e-commerce backend rather than a simple CRUD application. The project focuses on REST API design, authentication, authorization, database relationships, role-based access control, asynchronous processing, Dockerized development, and automated testing.
+The main goal of Duck Duck Shop is to demonstrate the development of a real-world, modular e-commerce backend rather than a simple CRUD application. The project focuses on REST API design, authentication, authorization, database relationships, role-based access control, asynchronous processing, Dockerized development, and automated testing.
 
 ---
 
