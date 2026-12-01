@@ -2,6 +2,19 @@ from rest_framework.permissions import BasePermission
 from rest_framework import exceptions
 from .models import VendorProfile
 
+
+class IsCustomer(BasePermission):
+    message = "Only customers are allowed to access this endpoint."
+
+    def has_permission(self, request, view):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and request.user.is_customer
+            and not request.user.is_vendor
+        )
+
+
 class IsEmailVerified(BasePermission):
     message = "Email Verification required Before Placing an Order"
 
@@ -11,19 +24,18 @@ class IsEmailVerified(BasePermission):
 
         if request.user.is_verify:
             return True
-        raise exceptions.PermissionDenied({
-            "message": self.message,
-            "verification_required": True
-        })
+        raise exceptions.PermissionDenied(
+            {"message": self.message, "verification_required": True}
+        )
+
 
 class IsVendor(BasePermission):
 
-    message = "You must be a vendor to access this feature."
+    message = "Only vendors or administrators can access this feature."
 
     def has_permission(self, request, view):
-        return (
-            request.user.is_authenticated
-            and request.user.is_vendor
+        return request.user.is_authenticated and (
+            request.user.is_vendor or request.user.is_superuser
         )
 
 
@@ -42,4 +54,3 @@ class IsVerifiedVendor(BasePermission):
             request.user.vendor_profile.verification_status
             == VendorProfile.VerificationStatus.VERIFIED
         )
-

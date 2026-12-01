@@ -3,26 +3,32 @@ from django.core.cache import cache
 
 # pyrefly: ignore [missing-import]
 from rest_framework.views import APIView
-
+from .permissions import IsCustomer
 from users.models import CustomUser, UserAddress
 from .serializers import (
     CustomTokenObtainPairSerializer,
     CustomerSignupSerializer,
     VendorSignupSerializer,
-    UserProfileSerializer,
+    CustomerProfileSerializer,
     UserAddressSerializer,
     ChangePasswordSerializer,
     ForgotPasswordSerializer,
     ResetPasswordSerializer,
 )
+
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from .tasks import send_email_task
 from rest_framework_simplejwt.views import TokenObtainPairView
 from .utils import generate_otp, generate_token
-from rest_framework.generics import RetrieveUpdateAPIView,RetrieveUpdateDestroyAPIView, ListCreateAPIView
+from rest_framework.generics import (
+    RetrieveUpdateAPIView,
+    RetrieveUpdateDestroyAPIView,
+    ListCreateAPIView,
+)
 from rest_framework import status
 from django.contrib.auth.tokens import default_token_generator
+
 # Create your views here.
 
 
@@ -65,15 +71,15 @@ class CustomerSignUp(APIView):
                 recipient_list=[email],
             )
 
-            return Response({
-                "message": "Customer created successfully",
-                "data": serializer.data
-            }, status=201)
+            return Response(
+                {"message": "Customer created successfully", "data": serializer.data},
+                status=201,
+            )
 
-        return Response({
-            "message": "Customer creation failed",
-            "errors": serializer.errors
-        }, status=400)
+        return Response(
+            {"message": "Customer creation failed", "errors": serializer.errors},
+            status=400,
+        )
 
 
 # Vendor signup view
@@ -84,12 +90,12 @@ class VendorSignUp(APIView):
         serializer = VendorSignupSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
-            profile_data = serializer.validated_data.get('vendor_profile', {})
-            first_name = serializer.validated_data.get('first_name')
-            business_name = profile_data.get('business_name', 'Your Business')
-            gst_number = profile_data.get('gst_number', 'N/A')
-            business_category = profile_data.get('business_category', 'N/A')
-            email = serializer.validated_data['email']
+            profile_data = serializer.validated_data.get("vendor_profile", {})
+            first_name = serializer.validated_data.get("first_name")
+            business_name = profile_data.get("business_name", "Your Business")
+            gst_number = profile_data.get("gst_number", "N/A")
+            business_category = profile_data.get("business_category", "N/A")
+            email = serializer.validated_data["email"]
 
             subject = "Vendor Application Received - shopHub]"
 
@@ -120,15 +126,15 @@ class VendorSignUp(APIView):
                 recipient_list=[email],
             )
 
-            return Response({
-                "message": "Vendor created successfully",
-                "data": serializer.data
-            }, status=201)
+            return Response(
+                {"message": "Vendor created successfully", "data": serializer.data},
+                status=201,
+            )
 
-        return Response({
-            "message": "Vendor creation failed",
-            "errors": serializer.errors
-        }, status=400)
+        return Response(
+            {"message": "Vendor creation failed", "errors": serializer.errors},
+            status=400,
+        )
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -137,9 +143,10 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 
 class VerifyUserView(APIView):
     permission_classes = [AllowAny]
+
     def post(self, request):
-        email = request.data.get('email')
-        otp = request.data.get('otp')
+        email = request.data.get("email")
+        otp = request.data.get("otp")
 
         if not email or not otp:
             return Response({"message": "Email and OTP are required."}, status=400)
@@ -155,7 +162,9 @@ class VerifyUserView(APIView):
 
         user.is_verify = True
         user.save()
-        cache.delete(f"otp_{email}")  # Remove OTP from cache after successful verification
+        cache.delete(
+            f"otp_{email}"
+        )  # Remove OTP from cache after successful verification
         return Response({"message": "OTP verified successfully."}, status=200)
 
 
@@ -163,7 +172,7 @@ class ResendOTPView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        email = request.data.get('email')
+        email = request.data.get("email")
 
         if not email:
             return Response({"message": "Email is required."}, status=400)
@@ -195,9 +204,9 @@ class ResendOTPView(APIView):
         return Response({"message": "OTP resent successfully."}, status=200)
 
 
-class UserProfileView(RetrieveUpdateAPIView):
-    permission_classes = [IsAuthenticated]
-    serializer_class = UserProfileSerializer
+class CustomerProfileView(RetrieveUpdateAPIView):
+    permission_classes = [IsCustomer]
+    serializer_class = CustomerProfileSerializer
 
     def get_object(self):
         return self.request.user
@@ -208,7 +217,7 @@ class UserAddressListCreateView(ListCreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        # This is how you "show" the addresses. 
+        # This is how you "show" the addresses.
         # It gets all addresses belonging to the logged-in user.
         return UserAddress.objects.filter(user=self.request.user)
 
@@ -235,14 +244,12 @@ class UserPasswordChange(APIView):
         if serializer.is_valid():
             serializer.save()
 
-            return Response({
-                "message": "Password updated successfully."},
-                        status=status.HTTP_200_OK,)
+            return Response(
+                {"message": "Password updated successfully."},
+                status=status.HTTP_200_OK,
+            )
 
-        return Response(
-            serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ForgetPasswordView(APIView):
@@ -252,7 +259,7 @@ class ForgetPasswordView(APIView):
     def post(self, request):
         serializer = ForgotPasswordSerializer(data=request.data)
         if serializer.is_valid():
-            email = serializer.validated_data['email']
+            email = serializer.validated_data["email"]
             user = CustomUser.objects.filter(email=email).first()
             if user:
                 generate_token(user)
@@ -278,11 +285,14 @@ class ForgetPasswordView(APIView):
                     from_email="skrakibulislam9623@gmail.com",
                     recipient_list=[email],
                 )
-            
+
             # Always return this so we don't expose if the email exists or not
-            return Response({
-                "message": "If an account with that email exists, an OTP has been sent."
-            }, status=status.HTTP_200_OK)
+            return Response(
+                {
+                    "message": "If an account with that email exists, an OTP has been sent."
+                },
+                status=status.HTTP_200_OK,
+            )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -293,14 +303,15 @@ class ResetPasswordView(APIView):
     def post(self, request):
         serializer = ResetPasswordSerializer(data=request.data)
         if serializer.is_valid():
-            email = serializer.validated_data['email']
-            new_password = serializer.validated_data['new_password']
-            user = serializer.context['user']
+            email = serializer.validated_data["email"]
+            new_password = serializer.validated_data["new_password"]
+            user = serializer.context["user"]
 
             user.set_password(new_password)
             user.save()
             cache.delete(f"otp_{email}")
 
-            return Response({"message": "Password reset successfully."}, status=status.HTTP_200_OK)
+            return Response(
+                {"message": "Password reset successfully."}, status=status.HTTP_200_OK
+            )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
