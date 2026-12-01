@@ -1,23 +1,23 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from phonenumber_field.modelfields import PhoneNumberField
+
 # Create your models here.
 
 
 class CustomUser(AbstractUser):
 
     email = models.EmailField(
-        unique=True,
-        help_text="Required for order tracking and login."
+        unique=True, help_text="Required for order tracking and login."
     )
     phone_number = PhoneNumberField(blank=True, null=True, unique=True)
-    avatar = models.ImageField(blank=True, null=True, upload_to='avatars/')
+    avatar = models.ImageField(blank=True, null=True, upload_to="avatars/")
     is_customer = models.BooleanField(default=True)
     is_vendor = models.BooleanField(default=False)
     is_verify = models.BooleanField(default=False)
 
-    USERNAME_FIELD = 'email'
-    REQUIRED_FIELDS = ['username']
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = ["username"]
 
     @property
     def full_name(self):
@@ -38,14 +38,13 @@ class CustomerProfile(models.Model):
     # ├── created_at
     # └── updated_at
     class Gender(models.TextChoices):
-        MALE = "M", 'Male'
-        FEMALE = "F", 'Female'
+        MALE = "M", "Male"
+        FEMALE = "F", "Female"
         OTHER = "O", "Other"
         PREFER_NOT_TO_SAY = "X", "Prefer not to say"
+
     user = models.OneToOneField(
-        CustomUser,
-        on_delete=models.CASCADE,
-        related_name='customer_profile'
+        CustomUser, on_delete=models.CASCADE, related_name="customer_profile"
     )
     dob = models.DateField(
         null=True,
@@ -82,20 +81,17 @@ class VendorProfile(models.Model):
         PENDING = "PENDING", "Pending"
         VERIFIED = "VERIFIED", "Verified"
         REJECTED = "REJECTED", "Rejected"
+
     user = models.OneToOneField(
         CustomUser,
         on_delete=models.CASCADE,
-        related_name='vendor_profile',
+        related_name="vendor_profile",
     )
     full_name = models.CharField(max_length=255, blank=True, null=True)
     business_name = models.CharField(max_length=255, blank=True, null=True)
     business_address = models.TextField(blank=True, null=True)
     gst_number = models.CharField(max_length=100, blank=True, null=True)
-    address_proof = models.FileField(
-        upload_to='address_proofs/',
-        blank=True,
-        null=True
-    )
+    address_proof = models.FileField(upload_to="address_proofs/", blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     business_category = models.CharField(
         max_length=50,
@@ -111,9 +107,7 @@ class VendorProfile(models.Model):
 
 class UserAddress(models.Model):
     user = models.ForeignKey(
-        CustomUser,
-        on_delete=models.CASCADE,
-        related_name='addresses'
+        CustomUser, on_delete=models.CASCADE, related_name="addresses"
     )
     full_name = models.CharField(max_length=255)
     phone_number = PhoneNumberField()
