@@ -7,7 +7,6 @@ from .models import (
     Product,
     VariantAttribute,
     ProductAttributeValue,
-    ProductAttribute
 )
 # Register your models here.
 admin.site.register(Category)
@@ -17,4 +16,3 @@ admin.site.register(ProductImage)
 admin.site.register(ProductVariant)
 admin.site.register(VariantAttribute)
 admin.site.register(ProductAttributeValue)
-admin.site.register(ProductAttribute)
