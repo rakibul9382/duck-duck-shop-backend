@@ -6,12 +6,14 @@ from products.models import ProductVariant
 
 
 class CartItemSerializer(serializers.ModelSerializer):
+    product_id = serializers.IntegerField(source="variant.product_id", read_only=True)
+    product_name = serializers.CharField(source="variant.product.name", read_only=True)
     variant = PublicProductVarientSerializer(read_only=True)
     line_total = serializers.SerializerMethodField()
 
     class Meta:
         model = CartItem
-        fields = ["id", "variant", "quantity", "line_total"]
+        fields = ["id", "product_id", "product_name", "variant", "quantity", "line_total"]
 
     def get_line_total(self, obj):
         return obj.quantity * obj.variant.price
@@ -21,11 +23,11 @@ class CartSerializer(serializers.ModelSerializer):
 
     items = CartItemSerializer(many=True, read_only=True)
     sub_total = serializers.SerializerMethodField()
-    total_item = serializers.SerializerMethodField()
+    total_items = serializers.SerializerMethodField()
 
     class Meta:
         model = Cart
-        fields = ["items", "sub_total", "total_item"]
+        fields = ["items", "sub_total", "total_items"]
 
     def get_sub_total(self, obj):
         return sum(
@@ -33,7 +35,7 @@ class CartSerializer(serializers.ModelSerializer):
             Decimal("0.00"),
         )
 
-    def get_total_item(self, obj):
+    def get_total_items(self, obj):
         return sum(item.quantity for item in obj.items.all())
 
 
@@ -56,7 +58,7 @@ class AddCartItemSerializer(serializers.ModelSerializer):
         fields = ["id", "variant_id", "quantity"]
 
     def validate(self, attrs):
-        cart = self.context["cart"]
+        cart = self.context.get("cart")
         variant = attrs["variant"]
         quantity = attrs["quantity"]
         existing = (
@@ -68,7 +70,7 @@ class AddCartItemSerializer(serializers.ModelSerializer):
 
         if total_qty > variant.stock:
             raise serializers.ValidationError(
-                {"quantity": f"Only {variant.stock} Item(s) available in stock."}
+                {"quantity": f"Only {variant.stock} item(s) available in stock."}
             )
 
         self._existing_item = existing
@@ -84,7 +86,7 @@ class AddCartItemSerializer(serializers.ModelSerializer):
 
 
 class UpdateCartItemSerializer(serializers.ModelSerializer):
-    quantity = serializers.IntegerField(min_value=1)
+    quantity = serializers.IntegerField(min_value=0)
 
     class Meta:
         model = CartItem
@@ -92,11 +94,19 @@ class UpdateCartItemSerializer(serializers.ModelSerializer):
         read_only_fields = ["id"]
 
     def validate_quantity(self, value):
+        if value == 0:
+            return value
         variant = self.instance.variant
-        if not variant.is_active or not variant.product.is_active:
-            raise serializers.ValidationError("This Product is not longer available.")
+        product = variant.product
+        if (
+            not variant.is_active
+            or not product.is_active
+            or not product.subcategory.is_active
+            or not product.subcategory.category.is_active
+        ):
+            raise serializers.ValidationError("This product is no longer available.")
         if value > variant.stock:
             raise serializers.ValidationError(
-                f"Only {variant.stock} Item(s) available in stock."
+                f"Only {variant.stock} item(s) available in stock."
             )
         return value
